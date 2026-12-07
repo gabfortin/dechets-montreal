@@ -1,7 +1,7 @@
 # Repères dans le code
 
-Le code publié (HTML, CSS, JS, SVG) n'a pas de commentaires : tout ce qui est
-servi se lit dans le code source (règle du 5 décembre 2026, voir
+Le code (pages et scripts) n'a pas de commentaires : tout ce qui est servi se
+lit dans le code source, et le dépôt est public (règle du 5 décembre 2026, voir
 `~/Developer/CLAUDE.md`). Les explications qui étaient en commentaires sont
 ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédait
 (entre accents graves). Les fichiers communs sont expliqués dans
@@ -37,8 +37,7 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 
 - `const tonnes = (n) => ${fr(n)} t;` : Matières résiduelles Montréal — lit data/bilan-massique.json (produit par genTables.py) et dessine un graphique par territoire. Utilitaires communs (minus, fr, fetchJSON, cssVar, el, initNavEnhancements) dans js/style-d.js (modèle outils/communs/style-d.js), chargé avant.
 - `function frList(items) {` : « 2012 à 2019 », « Agglomération de Montréal, Ville de Montréal et Écocentres »
-- `const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");` : Le thème suit l'appareil, sans bouton : les graphiques lisent leurs
-- `const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");` : couleurs dans le CSS et sont redessinés si l'appareil change de thème.
+- `const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");` : Le thème suit l'appareil, sans bouton : les graphiques lisent leurs couleurs dans le CSS et sont redessinés si l'appareil change de thème.
 - `window.addEventListener("beforeprint", () => {` : Impression : toujours en clair (papier blanc), tableaux construits et dépliés.
 - `let mesure = "collectee";` : clé de DATA.mesures affichée (« generee » ou « collectee »)
 - `const visible = new Set();` : clés des catégories affichées
@@ -62,3 +61,35 @@ Commentaires qui décrivent une structure de données, schémas en texte et code
 ```
 { nom, chart, sub, wrap, toggle, titre, canvas, build }
 ```
+
+# Scripts, tests et automatisation
+
+Ancien texte d'en-tête de chaque fichier, puis les repères rattachés à une fonction
+ou à une ligne de code.
+
+## `genTables.py`
+
+```text
+Génère data/bilan-massique.json à partir du CSV de la Ville de Montréal.
+
+La page (index.html + css/ + js/) est statique : elle lit ce fichier JSON.
+Relancer ce script seulement quand le CSV change.
+
+    python3 genTables.py
+
+Bibliothèque standard seulement.
+```
+
+- `MESURES = {` : Deux mesures, jamais additionnées entre elles : la page passe de l'une à l'autre. Clé → (colonne de la source, libellé, zéros gardés ?). La quantité collectée est la seule publiée pour cinq catégories (ordures ménagères et CRD éliminés, textiles, électroniques, RDD et PE) ; ses « 0 » sont gardés tels quels.
+- `EXCLUDED = {` : Territoires agrégés (pas des arrondissements ni des villes liées) : exclus
+- `NAME_MAP = {` : Le CSV écrit certains noms de deux façons selon l'année (trait d'union entouré d'espaces ou tiret demi-cadratin, « (Le) » à la fin) : on harmonise.
+- `DEFAULT_VISIBLE = {"crd", "recyclables", "organiques", "rdd"}` : Catégories cochées au chargement (clés courtes) ; les autres sont décochées
+- `MATIERES = {` : Nom dans la source → clé courte, libellé affiché et jeton de couleur CSS (couleurs définies dans css/style.css, section « Catégories »).
+- `parse_quantity()` : Retourne la quantité en tonnes, ou None si la source n'en publie pas (« NA »). En 2024, la source écrit les milliers avec une espace insécable (« 15 523 ») : on retire tous les types d'espaces, sinon la valeur serait perdue. En 2025, la quantité collectée les écrit avec une virgule (« 8,916 ») : une virgule n'est acceptée que dans cette forme (groupes de trois chiffres), pour ne jamais prendre une décimale pour des milliers.
+- `data = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))` : data[territoire][annee][matiere] = quantité
+- `matieres_csv = set()` : toutes les catégories présentes, avec ou sans quantité
+- `with open(CSV_FILE, newline="", encoding="utf-8-sig") as f:` : utf-8-sig : la version de juin 2026 commence par un BOM (sans lui, la colonne « annee » serait mal nommée)
+- `doublons = [k for k, n in seen.items() if n > 1]` : Garde-fou : deux variantes d'un même nom la même année seraient additionnées
+- `matieres = sorted(matieres_seen, key=lambda m: (` : CRD & encombrants en premier, puis par volume total décroissant
+- `"sans_donnees": [{"libelle": MATIERES[m][1], "nom_source": m} for m in` : catégories de la source sans aucune valeur de cette mesure par territoire
+- `"territoires": [` : null = aucune valeur publiée cette année-là (« NA » dans la source)

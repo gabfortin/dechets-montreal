@@ -1,12 +1,3 @@
-"""Génère data/bilan-massique.json à partir du CSV de la Ville de Montréal.
-
-La page (index.html + css/ + js/) est statique : elle lit ce fichier JSON.
-Relancer ce script seulement quand le CSV change.
-
-    python3 genTables.py
-
-Bibliothèque standard seulement.
-"""
 import csv
 import json
 import re
@@ -17,16 +8,11 @@ from pathlib import Path
 CSV_FILE = "matieres-residuelles-bilan-massique.csv"
 OUTPUT_FILE = Path("data/bilan-massique.json")
 SOURCE_URL = "https://donnees.montreal.ca/dataset/matieres-residuelles-bilan-massique"
-# Deux mesures, jamais additionnées entre elles : la page passe de l'une à l'autre.
-# Clé → (colonne de la source, libellé, zéros gardés ?). La quantité collectée est
-# la seule publiée pour cinq catégories (ordures ménagères et CRD éliminés,
-# textiles, électroniques, RDD et PE) ; ses « 0 » sont gardés tels quels.
 MESURES = {
     "generee": ("quantite_generee_donnees_agglo", "Quantité générée", False),
     "collectee": ("quantite_collectee_donnees_agglo", "Quantité collectée", True),
 }
 
-# Territoires agrégés (pas des arrondissements ni des villes liées) : exclus
 EXCLUDED = {
     "Agglomération de Montréal",
     "Ville de Montréal",
@@ -34,8 +20,6 @@ EXCLUDED = {
     "Écocentres et collectes itinérantes",
 }
 
-# Le CSV écrit certains noms de deux façons selon l'année (trait d'union
-# entouré d'espaces ou tiret demi-cadratin, « (Le) » à la fin) : on harmonise.
 NAME_MAP = {
     "Côte-des-Neiges - Notre-Dame-de-Grâce": "Côte-des-Neiges–Notre-Dame-de-Grâce",
     "Dollard-Des Ormeaux": "Dollard-des Ormeaux",
@@ -50,13 +34,10 @@ NAME_MAP = {
 
 CRD_MATIERE = "Résidus de construction, rénovation, démolition et encombrants"
 
-# Catégories cochées au chargement (clés courtes) ; les autres sont décochées
 DEFAULT_VISIBLE = {"crd", "recyclables", "organiques", "rdd"}
 
 FEATURED = "Le Plateau-Mont-Royal"
 
-# Nom dans la source → clé courte, libellé affiché et jeton de couleur CSS
-# (couleurs définies dans css/style.css, section « Catégories »).
 MATIERES = {
     CRD_MATIERE: ("crd", "CRD & encombrants", "--mat-crd"),
     "Résidus de construction, rénovation, démolition et encombrants éliminés": ("crd-elimines", "CRD éliminés", "--mat-crd-elimines"),
@@ -71,14 +52,6 @@ MATIERES = {
 
 
 def parse_quantity(val):
-    """Retourne la quantité en tonnes, ou None si la source n'en publie pas (« NA »).
-
-    En 2024, la source écrit les milliers avec une espace insécable
-    (« 15 523 ») : on retire tous les types d'espaces, sinon la valeur
-    serait perdue. En 2025, la quantité collectée les écrit avec une virgule
-    (« 8,916 ») : une virgule n'est acceptée que dans cette forme (groupes de
-    trois chiffres), pour ne jamais prendre une décimale pour des milliers.
-    """
     val = (val or "").strip()
     if val in ("", "NA"):
         return None
@@ -95,14 +68,12 @@ def parse_quantity(val):
 
 
 def load_data(colonne, garder_zero):
-    # data[territoire][annee][matiere] = quantité
     data = defaultdict(lambda: defaultdict(lambda: defaultdict(float)))
     seen = defaultdict(int)
     matieres_seen = set()
-    matieres_csv = set()      # toutes les catégories présentes, avec ou sans quantité
+    matieres_csv = set()
     annees_seen = set()
 
-    # utf-8-sig : la version de juin 2026 commence par un BOM (sans lui, la colonne « annee » serait mal nommée)
     with open(CSV_FILE, newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             territoire = NAME_MAP.get(row["territoire"], row["territoire"])
@@ -118,7 +89,6 @@ def load_data(colonne, garder_zero):
             matieres_seen.add(matiere)
             annees_seen.add(annee)
 
-    # Garde-fou : deux variantes d'un même nom la même année seraient additionnées
     doublons = [k for k, n in seen.items() if n > 1]
     if doublons:
         raise ValueError(f"Valeurs en double après harmonisation des noms : {doublons[:5]}")
@@ -127,7 +97,6 @@ def load_data(colonne, garder_zero):
     if inconnues:
         raise ValueError(f"Catégories absentes de MATIERES : {sorted(inconnues)}")
 
-    # CRD & encombrants en premier, puis par volume total décroissant
     matieres = sorted(matieres_seen, key=lambda m: (
         0 if m == CRD_MATIERE else 1,
         -sum(data[t][a].get(m, 0) for t in data for a in data[t]),
@@ -151,7 +120,6 @@ def build_json(mesures, territoires, annees):
             cle: {
                 "colonne": MESURES[cle][0],
                 "libelle": MESURES[cle][1],
-                # catégories de la source sans aucune valeur de cette mesure par territoire
                 "sans_donnees": [{"libelle": MATIERES[m][1], "nom_source": m} for m in sans_donnees],
                 "matieres": [
                     {
@@ -163,7 +131,6 @@ def build_json(mesures, territoires, annees):
                     }
                     for m in matieres
                 ],
-                # null = aucune valeur publiée cette année-là (« NA » dans la source)
                 "territoires": [
                     {
                         "nom": t,
