@@ -158,6 +158,8 @@ sa date) si un service externe est ajouté.
 - Police [Inter](https://rsms.me/inter/) (SIL OFL 1.1), hébergée dans `fonts/` (modèle commun `outils/communs/polices/`)
 - Données © Ville de Montréal (CC BY 4.0)
 
+Repères dans le code : [`CODE.md`](CODE.md) (le code publié n'a pas de commentaires ; les fichiers communs sont expliqués dans `outils/communs/CODE.md`).
+
 ## Auteur
 
 Développé par [Gabriel Fortin](https://gabfortin.com), via qui passer pour

@@ -1,21 +1,11 @@
-/* ===========================================================================
-   Matières résiduelles Montréal — feuille de style
-   Style D « dashboard détaillé » (hybride) : seulement ce qui est propre au
-   site. La base commune est dans css/style-d.css (modèle
-   outils/communs/style-d.css), chargée avant ; l'habillage est dans hybride.css.
-
-   Palette catégorielle fixe : une catégorie = une couleur sur tout le site
-   (jetons --mat-*, utilisés par les graphiques et les boutons de filtre).
-   =========================================================================== */
 
 :root {
-  /* Catégories de matières (couleurs d'origine du projet) */
-  --mat-crd: #f97316;            /* CRD & encombrants — orange */
+  --mat-crd: #f97316;
   --mat-crd-elimines: #fb923c;
-  --mat-recyclables: #3b82f6;    /* bleu */
-  --mat-organiques: #22c55e;     /* vert */
-  --mat-ordures: #ef4444;        /* rouge */
-  --mat-rdd: #a855f7;            /* RDD — violet */
+  --mat-recyclables: #3b82f6;
+  --mat-organiques: #22c55e;
+  --mat-ordures: #ef4444;
+  --mat-rdd: #a855f7;
   --mat-rdd-pe: #c084fc;
   --mat-textiles: #ec4899;
   --mat-electroniques: #14b8a6;
@@ -24,13 +14,12 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not(.print-light):where(:not([data-theme="light"])) {
-    --mat-recyclables: #4f8ff7;   /* un peu éclairci : contraste sur fond sombre */
+    --mat-recyclables: #4f8ff7;
     --mat-rdd: #b77cf8;
   }
 }
-/* Thème sombre forcé (<html data-theme="dark">), mêmes règles que ci-dessus. */
 :root:not(.print-light):where([data-theme="dark"]) {
-  --mat-recyclables: #4f8ff7;   /* un peu éclairci : contraste sur fond sombre */
+  --mat-recyclables: #4f8ff7;
   --mat-rdd: #b77cf8;
 }
 
@@ -42,12 +31,6 @@
   .callout { padding: 12px 13px; font-size: 13px; }
 }
 
-/* ===========================================================================
-   Spécifique au bilan massique
-   =========================================================================== */
-
-/* Barre des catégories : agit sur tous les graphiques de la page.
-   Collante sous l'en-tête sur grand écran ; sur mobile, elle défile avec la page. */
 .filter-bar {
   position: sticky;
   top: 57px;
@@ -82,7 +65,6 @@
   font-weight: 500;
   cursor: pointer;
 }
-/* Pastille de couleur + case : l'état ne repose pas sur la couleur seule */
 .toggle-btn::before {
   content: "";
   flex-shrink: 0;
@@ -97,7 +79,6 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.5l4.5-5' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 10px no-repeat;
 }
 
-/* Sélecteur de mesure (générée / collectée) : deux boutons collés, celui choisi plein */
 .segment-mesure { display: inline-flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; margin-right: 10px; }
 .segment-mesure button { min-height: 32px; padding: 5px 12px; border: 0; background: none; color: var(--text-secondary);
   font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
@@ -105,7 +86,6 @@
 .segment-mesure button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1, #fff); font-weight: 600; }
 .segment-mesure button:focus-visible { outline: 2px solid var(--accent, currentColor); outline-offset: -2px; }
 
-/* Grille des arrondissements */
 .boroughs-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

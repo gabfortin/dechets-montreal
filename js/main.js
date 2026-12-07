@@ -1,16 +1,8 @@
 "use strict";
 
-/* ===========================================================================
-   Matières résiduelles Montréal — lit data/bilan-massique.json (produit par
-   genTables.py) et dessine un graphique par territoire.
-   Utilitaires communs (minus, fr, fetchJSON, cssVar, el, initNavEnhancements)
-   dans js/style-d.js (modèle outils/communs/style-d.js), chargé avant.
-   =========================================================================== */
-
 const tonnes = (n) => `${fr(n)} t`;
 if (window.Chart) Chart.defaults.locale = "fr-CA";
 
-/* « 2012 à 2019 », « Agglomération de Montréal, Ville de Montréal et Écocentres » */
 function frList(items) {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")} et ${items[items.length - 1]}`;
@@ -23,21 +15,14 @@ function dateLongue(iso) {
   return new Date(a, m - 1, j).toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" });
 }
 
-/* ===========================================================================
-   Thème, impression, menu
-   =========================================================================== */
-
 const redrawCallbacks = [];
 function registerRedraw(fn) { redrawCallbacks.push(fn); }
 function redrawAll() { for (const fn of redrawCallbacks) fn(); }
 
 function initTheme() {
-  // Le thème suit l'appareil, sans bouton : les graphiques lisent leurs
-  // couleurs dans le CSS et sont redessinés si l'appareil change de thème.
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   if (darkQuery.addEventListener) darkQuery.addEventListener("change", redrawAll);
   else if (darkQuery.addListener) darkQuery.addListener(redrawAll);
-  // Impression : toujours en clair (papier blanc), tableaux construits et dépliés.
   window.addEventListener("beforeprint", () => {
     document.documentElement.classList.add("print-light");
     document.querySelectorAll(".table-toggle").forEach((btn) => btn._buildTable && btn._buildTable());
@@ -46,25 +31,18 @@ function initTheme() {
   window.addEventListener("afterprint", () => { document.documentElement.classList.remove("print-light"); redrawAll(); });
 }
 
-
-/* ===========================================================================
-   Données et graphiques
-   =========================================================================== */
-
 let DATA = null;
-let mesure = "collectee";            // clé de DATA.mesures affichée (« generee » ou « collectee »)
-let M = null;                       // DATA.mesures[mesure]
-const visible = new Set();          // clés des catégories affichées
-const cards = [];                   // { nom, chart, sub, wrap, toggle, titre, canvas, build }
+let mesure = "collectee";
+let M = null;
+const visible = new Set();
+const cards = [];
 
-/* « générées » / « collectées » : la mesure dans les phrases */
 const MOT = { generee: "générées", collectee: "collectées" };
 const mot = () => MOT[mesure] || M.libelle.toLowerCase();
 
 function matiere(cle) { return M.matieres.find((m) => m.cle === cle); }
 function territoire(nom) { return M.territoires.find((t) => t.nom === nom); }
 
-/* Dernière année où au moins une catégorie affichée a une valeur */
 function latestVisible(t) {
   const annees = DATA.meta.annees;
   for (let i = annees.length - 1; i >= 0; i--) {
@@ -244,7 +222,6 @@ function renderFilters() {
   }
 }
 
-/* Sélecteur de mesure (générée / collectée) : jamais les deux dans un même graphique */
 function renderMesures() {
   const box = document.getElementById("mesures");
   box.textContent = "";
@@ -263,11 +240,11 @@ function renderKpis() {
   grid.textContent = "";
   let n = 0;
   for (const m of M.matieres) {
-    if (n >= 4) break;   // les quatre premières catégories (CRD, puis par volume)
+    if (n >= 4) break;
     const vals = t.valeurs[m.cle];
     if (!vals) continue;
     const i = vals.findLastIndex((v) => v != null);
-    if (i < 0 || annees[i] !== annees.at(-1)) continue;   // seulement les catégories publiées la dernière année
+    if (i < 0 || annees[i] !== annees.at(-1)) continue;
     const prev = i > 0 && vals[i - 1] != null ? `${annees[i - 1]} : ${tonnes(vals[i - 1])}` : "";
     grid.appendChild(el("div", { class: "kpi-card" }, [
       el("div", { class: "kpi-value" }, tonnes(vals[i])),
@@ -278,7 +255,6 @@ function renderKpis() {
   }
 }
 
-/* Textes qui dépendent de la mesure */
 function renderTextesMesure() {
   fill("mesure-mot", mot());
   const sans = M.sans_donnees || [];
@@ -301,7 +277,6 @@ function renderMethodo() {
     fill("rdd-periode", `${ans[0]} à ${ans.at(-1)}`);
   }
 
-  // Toutes les catégories de la source (union des deux mesures)
   const list = document.getElementById("categories-list");
   const vues = new Set();
   for (const mes of Object.values(DATA.mesures)) {
@@ -324,7 +299,6 @@ function renderMethodo() {
 function choisirMesure(cle) {
   mesure = DATA.mesures[cle] ? cle : "collectee";
   M = DATA.mesures[mesure];
-  // Garde les catégories affichées qui existent dans cette mesure ; sinon celles par défaut
   const gardees = [...visible].filter((c) => M.matieres.some((m) => m.cle === c));
   visible.clear();
   (gardees.length ? gardees : M.matieres.filter((m) => m.visible).map((m) => m.cle)).forEach((c) => visible.add(c));
@@ -341,15 +315,13 @@ function changerMesure(cle) {
   renderTextesMesure();
   for (const card of cards) {
     card.titre.textContent = titreCarte(card.nom, card.featured);
-    card.wrap.textContent = "";                     // tableau refait à la demande
+    card.wrap.textContent = "";
     if (card.wrap.classList.contains("open")) buildTable(card.wrap, territoire(card.nom));
     card.build();
     updateSub(card);
   }
 }
 
-/* Animation d'attente (base commune js/chargement.js, scène css/chargement-bac.css) :
-   des déchets aux couleurs des catégories tombent dans le bac de tri. */
 const SCENE_BAC = '<span class="b-objet b-o1"></span><span class="b-objet b-o2"></span><span class="b-objet b-o3"></span>' +
   '<span class="b-objet b-o4"></span><span class="b-bac"><i class="b-couche b-c4"></i><i class="b-couche b-c3"></i>' +
   '<i class="b-couche b-c2"></i><i class="b-couche b-c1"></i></span><span class="b-couvercle"></span>';
